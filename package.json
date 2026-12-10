@@ -1,0 +1,28 @@
+{
+  "name": "vm-in-ts",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "node ./packages/cli/dist/index.mjs ./packages/cli/src/playground.lang",
+    "cloc": "cloc . --exclude-ext=json,yaml,yml --exclude-dir=node_modules,dist"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^11.17.0",
+      "onFail": "download"
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsdown": "^0.23.9",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}
