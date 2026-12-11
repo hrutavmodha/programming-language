@@ -1,0 +1,6 @@
+export { default as error } from './error.js'
+export { SymbolTable } from './symbol-table.js'
+export * from '../types/scope.js'
+export * from '../types/isa.js'
+export { default as ConstantPool } from './constant-pool.js'
+export * from './instruction.js'
