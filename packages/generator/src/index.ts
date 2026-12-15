@@ -1,0 +1,195 @@
+import type { ArithmeticExpression, ComparisonExpression, Expression, ExpressionStatement, LogicalExpression, Program, Statement, UnaryExpression } from "parser";
+import { InstructionSetArchitecture, ConstantPool, InstructionStream } from "shared";
+import { inspect } from 'node:util'
+
+export default class Generator {
+    private ast: Program = {
+        type: 'Program',
+        body: []
+    }
+    private bytecode: Array<number>;
+    private cursor: number = 0
+    private isa = InstructionSetArchitecture
+    private constantPool = new ConstantPool()
+
+    constructor(ast: Program) {
+        this.ast = ast
+        this.bytecode = new Array()
+        this.cursor = 0
+    }
+
+    public generate() {
+        while (this.ast.body[this.cursor]) {
+            const node = this.ast.body[this.cursor]
+            this.generateStatement(node as any)
+            this.cursor++
+        }
+
+        return new InstructionStream({
+            constantPool: this.constantPool,
+            bytecode: this.bytecode
+        })
+    }
+
+    public debug() {
+        console.log(`ByteCode: ${inspect(this.bytecode, false, null, true)}`)
+        console.log(`Constant Pool: ${inspect(this.constantPool.getPool(), false, null, true)}`)
+    }
+
+    private generateStatement(node: Statement) {
+        switch (node?.type) {
+            case 'VariableDeclaration': {
+                this.generateExpression(node.value as any)
+                const nameIndex = this.constantPool.set(node.name.name)
+
+                this.bytecode.push(this.isa.DeclareVariable)
+                this.bytecode.push(nameIndex)
+                break
+            } case 'BlockStatement': {
+                this.bytecode.push(this.isa.EnterScope)
+
+                let i = 0
+                while ((node as any)?.body?.[i]) {
+                    this.generateStatement((node as any).body[i])
+                    i++
+                }
+
+                this.bytecode.push(this.isa.ExitScope)
+                break
+            } default: {
+                this.generateExpression((node as any).expression as Expression)
+            }
+        }
+    }
+
+    private generateExpression(node: Expression) {
+        switch (node.type) {
+            case 'LiteralNull':
+            case 'LiteralBoolean':
+            case 'LiteralString':
+            case 'LiteralNumber': {
+                const index = this.constantPool.set(node.value)
+                this.bytecode.push(this.isa.Push)
+                this.bytecode.push(index)
+                break
+            } case 'Identifier': {
+                const nameIndex = this.constantPool.set((node as any).name)
+                this.bytecode.push(this.isa.GetVariable)
+                this.bytecode.push(nameIndex)
+                break
+            }
+            case 'ArithmeticExpression': {
+                this.generateArithmeticExpression(node as ArithmeticExpression)
+                break
+            } case 'ComparisonExpression': {
+                this.generateComparisonExpression(node as ComparisonExpression)
+                break
+            } case 'LogicalExpression': {
+                this.generateLogicalExpression(node as LogicalExpression)
+                break
+            } case 'UnaryExpression': {
+                this.generateUnaryExpression(node as UnaryExpression)
+                break
+            } case 'AssignmentExpression': {
+                this.generateAssignmentExpression(node)
+                break
+            }
+        }
+    }
+
+    private generateAssignmentExpression(node: any) {
+        this.generateExpression((node as any).value)
+        this.bytecode.push(this.isa.UpdateVariable)
+
+        switch (node.target.type) {
+            case 'Identifier': {
+                const nameIndex = this.constantPool.set((node as any).target.name)
+                this.bytecode.push(nameIndex)
+                break
+            } case 'MemberExpression': 
+            case 'IndexExpression': {
+                // TODO
+            }
+        }
+    }
+
+    private generateUnaryExpression(node: UnaryExpression) {
+        this.generateExpression(node.operand as any)
+
+        switch (node.operator) {
+            case "!": {
+                this.bytecode.push(this.isa.LogicalNot)
+                break
+            } case "-": {
+                this.bytecode.push(this.isa.Negate)
+                break
+            }
+        }
+    }
+
+    private generateLogicalExpression(node: LogicalExpression) {
+        this.generateExpression(node.operands.left as any)
+        this.generateExpression(node.operands.right as any)
+
+        switch (node.operator) {
+            case "&&": {
+                this.bytecode.push(this.isa.LogicalAnd)
+                break
+            } case "||": {
+                this.bytecode.push(this.isa.LogicalOr)
+                break
+            }
+        }
+    }
+
+    private generateComparisonExpression(node: ComparisonExpression) {
+        this.generateExpression(node.operands.left as any)
+        this.generateExpression(node.operands.right as any)
+
+        switch (node.operator) {
+            case ">": {
+                this.bytecode.push(this.isa.GreaterThan)
+                break
+            } case "<": {
+                this.bytecode.push(this.isa.LessThan)
+                break
+            } case "==": {
+                this.bytecode.push(this.isa.IsEquals)
+                break
+            } case "!=": {
+                this.bytecode.push(this.isa.IsNotEquals)
+                break
+            } case ">=": {
+                this.bytecode.push(this.isa.GreaterThanOrEquals)
+                break
+            } case "<=": {
+                this.bytecode.push(this.isa.LessThanOrEquals)
+                break
+            }
+        }
+    }
+
+    private generateArithmeticExpression(node: ArithmeticExpression) {
+        this.generateExpression(node.operands.left as any)
+        this.generateExpression(node.operands.right as any)
+        
+        switch (node.operator) {
+            case "+": {
+                this.bytecode.push(this.isa.Add)
+                break
+            } case "-": {
+                this.bytecode.push(this.isa.Subtract)
+                break
+            } case "*": {
+                this.bytecode.push(this.isa.Multiply)
+                break
+            } case "/": {
+                this.bytecode.push(this.isa.Divide)
+                break
+            } case "%": {
+                this.bytecode.push(this.isa.Modulo)
+                break
+            }
+        }
+    }
+}
