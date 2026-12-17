@@ -142,8 +142,9 @@ export default class Executor {
 
                     if (value === false) {
                         this.pc = this.instructions[this.pc] as number
+                        continue
                     }
-                    continue
+                    break
                 }
             }
 
