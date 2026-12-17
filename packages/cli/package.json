@@ -1,0 +1,25 @@
+{
+  "name": "cli",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "scripts": {
+    "build": "tsdown"
+  },
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@clack/prompts": "^1.9.0",
+    "analyzer": "workspace:*",
+    "commander": "^15.1.0",
+    "executor": "workspace:*",
+    "generator": "workspace:*",
+    "parser": "workspace:*",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "lexer": "workspace:*"
+  }
+}
