@@ -55,6 +55,14 @@ export default class Parser {
                 return this.parseIfStatement()
             } case 'KeywordWhile': {
                 return this.parseWhileStatement()
+            } case 'KeywordBreak': {
+                this.increment()
+                this.expect('PunctuationSemiColon')
+                return { type: 'BreakStatement' }
+            } case 'KeywordContinue': {
+                this.increment()
+                this.expect('PunctuationSemiColon')
+                return { type: 'ContinueStatement' }
             } case 'PunctuationOpeningCurlyBrace': {
                 return this.parseBlockStatement()
             } default: {
@@ -62,7 +70,7 @@ export default class Parser {
                     type: 'ExpressionStatement',
                     expression: this.parseExpression()
                 }
-
+                
                 this.expect('PunctuationSemiColon')
                 
                 return expression

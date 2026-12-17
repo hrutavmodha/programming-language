@@ -11,6 +11,12 @@ export default class Generator {
     private cursor: number = 0
     private isa = InstructionSetArchitecture
     private constantPool = new ConstantPool()
+    private loopStack: Array<{
+        breakPatches: Array<number>,
+        continuePathces: Array<number>,
+        scopeDepth: number
+    }> = []
+    private scopeDepth: number = 0
 
     constructor(ast: Program) {
         this.ast = ast
@@ -48,13 +54,16 @@ export default class Generator {
                 break
             } case 'BlockStatement': {
                 this.bytecode.push(this.isa.EnterScope)
+                this.scopeDepth++
 
                 let i = 0
+
                 while ((node as any)?.body?.[i]) {
                     this.generateStatement((node as any).body[i])
                     i++
                 }
 
+                this.scopeDepth--
                 this.bytecode.push(this.isa.ExitScope)
                 break
             } case "IfStatement": {
@@ -79,20 +88,56 @@ export default class Generator {
                 this.bytecode[jumpIndex] = this.bytecode.length
                 break
             } case 'WhileStatement': {
-                const jumpIndex = this.bytecode.length
-
+                const startIndex = this.bytecode.length
                 this.generateExpression(node.condition)
 
                 this.bytecode.push(this.isa.JumpIfFalse)
-                const jumpIfFalsendex = this.bytecode.length
+                const jumpIfFalseIndex = this.bytecode.length
                 this.bytecode.push(0)
 
+                this.loopStack.push({
+                    breakPatches: [],
+                    continuePathces: [],
+                    scopeDepth: this.scopeDepth
+                })
                 this.generateStatement(node.consequent)
+                const loopContext = this.loopStack.pop()!
 
                 this.bytecode.push(this.isa.Jump)
-                this.bytecode.push(jumpIndex)
+                this.bytecode.push(startIndex)
+                this.bytecode[jumpIfFalseIndex] = this.bytecode.length
 
-                this.bytecode[jumpIfFalsendex] = this.bytecode.length
+                const endIndex = this.bytecode.length
+
+                for (const index of loopContext.breakPatches) {
+                    this.bytecode[index] = endIndex
+                }
+
+                for (const index of loopContext.continuePathces) {
+                    this.bytecode[index] = startIndex
+                }
+                break
+            } case 'BreakStatement': {
+                const loopContext = this.loopStack[this.loopStack.length - 1]!
+
+                for (let i = 0; i < this.scopeDepth - loopContext.scopeDepth; i++) {
+                    this.bytecode.push(this.isa.ExitScope)
+                }
+
+                this.bytecode.push(this.isa.Jump)
+                loopContext.breakPatches.push(this.bytecode.length)
+                this.bytecode.push(0)
+                break
+            } case 'ContinueStatement': {
+                const loopContext = this.loopStack[this.loopStack.length - 1]!
+
+                for (let i = 0; i < this.scopeDepth - loopContext.scopeDepth; i++) {
+                    this.bytecode.push(this.isa.ExitScope)
+                }
+
+                this.bytecode.push(this.isa.Jump)
+                loopContext.continuePathces.push(this.bytecode.length)
+                this.bytecode.push(0)
                 break
             } default: {
                 this.generateExpression((node as any).expression as Expression)

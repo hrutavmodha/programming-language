@@ -9,6 +9,7 @@ export default class Analyzer {
         type: 'Program',
         body: []
     }
+    private loopScope: number = 0
 
     constructor(ast: Program) {
         this.ast = ast
@@ -59,10 +60,24 @@ export default class Analyzer {
             } case 'WhileStatement': {
                 const conditionType = this.analyzeExpression(node.condition)
 
+                this.loopScope++
+
                 this.analyzeStatement(node.consequent)
+
+                this.loopScope--
 
                 if (conditionType !== 'boolean') {
                     error(0, 0, 'AnalyzerError', `If conditions must be evaluatable to boooleans`)
+                }
+                break
+            } case 'BreakStatement': {
+                if (this.loopScope <= 0) {
+                    error(0, 0, 'AnalyzerError', `'break' outside loop is not allowed`)
+                }
+                break
+            } case 'ContinueStatement': {
+                if (this.loopScope <= 0) {
+                    error(0, 0, 'AnalyzerError', `'continue' outside loop is not allowed`)
                 }
                 break
             }
