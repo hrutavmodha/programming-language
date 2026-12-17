@@ -20,5 +20,7 @@ export const InstructionSetArchitecture = {
     EnterScope: 18,
     ExitScope: 19,
     GetVariable: 20,
-    UpdateVariable: 21
+    UpdateVariable: 21,
+    Jump: 22,
+    JumpIfFalse: 23
 }

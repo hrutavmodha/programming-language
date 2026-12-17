@@ -15,7 +15,7 @@ export class SymbolTable {
         if (this.current.identifiers.has(name)) {
             error(0, 0, 'AnalyzerError', `Identifier "${name}" is already declared in this scope`)
         } else {
-            this.scope.identifiers.set(name, data)
+            this.current.identifiers.set(name, data)
         }
     }
 

@@ -19,6 +19,7 @@ export default class Generator {
     }
 
     public generate() {
+
         while (this.ast.body[this.cursor]) {
             const node = this.ast.body[this.cursor]
             this.generateStatement(node as any)
@@ -55,6 +56,27 @@ export default class Generator {
                 }
 
                 this.bytecode.push(this.isa.ExitScope)
+                break
+            } case "IfStatement": {
+                this.generateExpression(node.condition)
+                
+                this.bytecode.push(this.isa.JumpIfFalse)
+                const jumpIfFalseIndex = this.bytecode.length
+                this.bytecode.push(0)
+
+                this.generateStatement(node.consequent)
+                
+                this.bytecode.push(this.isa.Jump)
+                const jumpIndex = this.bytecode.length
+                this.bytecode.push(0)
+
+                this.bytecode[jumpIfFalseIndex] = this.bytecode.length
+
+                if (node.alternate) {
+                    this.generateStatement(node.alternate)
+                }
+
+                this.bytecode[jumpIndex] = this.bytecode.length
                 break
             } default: {
                 this.generateExpression((node as any).expression as Expression)

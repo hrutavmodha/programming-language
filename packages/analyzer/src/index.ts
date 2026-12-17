@@ -1,5 +1,5 @@
 import { error, SymbolTable, type VariableSymbol } from 'shared'
-import type { ArithmeticExpression, ComparisonExpression, Expression, ExpressionStatement, Identifier, LogicalExpression, Program, VariableDeclaration
+import type { ArithmeticExpression, ComparisonExpression, Expression, ExpressionStatement, Identifier, LogicalExpression, Program, Statement, VariableDeclaration
 } from 'parser'
 import { inspect } from 'node:util'
 
@@ -19,23 +19,49 @@ export default class Analyzer {
 
         while (this.ast.body[cursor]) {
             const node = this.ast.body[cursor]
-
-            switch (node?.type) {
-                case 'VariableDeclaration': {
-                    this.analyzeVariableDeclaration(node)
-                    break
-                } case 'BlockStatement': {
-                    // TODO
-                    break
-                } default: {
-                    this.analyzeExpression((node as any).expression)
-                }
-            }
-
+            this.analyzeStatement(node as any)            
             cursor++
         }
 
         return this.symbolTable
+    }
+
+    private analyzeStatement(node: Statement) {
+        switch (node?.type) {
+            case 'VariableDeclaration': {
+                this.analyzeVariableDeclaration(node)
+                break
+            } case 'BlockStatement': {
+                this.symbolTable.enterScope()
+
+                let i = 0
+
+                while (node?.body?.[i]) {
+                    this.analyzeStatement((node as any).body[i])
+                    i++
+                }
+
+                this.symbolTable.exitScope()
+                break
+            } case 'IfStatement': {
+                const conditionType = this.analyzeExpression(node.condition)
+                
+                this.analyzeStatement(node.consequent)
+                
+                if (node.alternate) {
+                    this.analyzeStatement(node.alternate)
+                }
+                
+                if (conditionType !== 'boolean') {
+                    error(0, 0, 'AnalyzerError', `If conditions must be evaluatable to boooleans`)
+                }
+                break
+            }
+            default: {
+                this.analyzeExpression((node as any).expression)
+            }
+        }
+
     }
 
     debug() {

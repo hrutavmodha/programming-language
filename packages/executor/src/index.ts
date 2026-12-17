@@ -4,7 +4,7 @@ import Environment from "./env.js";
 export * from '../types/symbol.js'
 
 export default class Executor {
-    private instructions: Array<any>
+    private instructions: Array<number>
     private isa = InstructionSetArchitecture
     private pc: number
     private constants: ConstantPool
@@ -23,7 +23,7 @@ export default class Executor {
                 case this.isa.Push: {
                     this.pc++
                     const index = this.instructions[this.pc]
-                    const value = this.constants.getByIndex(index)
+                    const value = this.constants.getByIndex(index as number)
                     this.stack.push(value)
                     break
                 } case this.isa.Add: {
@@ -102,7 +102,7 @@ export default class Executor {
                     
                     const value = this.stack.pop()
                     const nameIndex = this.instructions[this.pc]
-                    const name = this.constants.getByIndex(nameIndex)
+                    const name = this.constants.getByIndex(nameIndex as number)
 
                     this.scope.store(name, value)
                     break
@@ -116,7 +116,7 @@ export default class Executor {
                     this.pc++
 
                     const nameIndex = this.instructions[this.pc]
-                    const name = this.constants.getByIndex(nameIndex)
+                    const name = this.constants.getByIndex(nameIndex as number)
                     const { value } = this.scope.get(name) as any
 
                     this.stack.push(value)
@@ -126,15 +126,28 @@ export default class Executor {
 
                     const value = this.stack.pop()
                     const nameIndex = this.instructions[this.pc]
-                    const name = this.constants.getByIndex(nameIndex)
+                    const name = this.constants.getByIndex(nameIndex as number)
 
                     this.scope.update(name, value)
-                    // this.stack.push(value) // Uncomment this out later on if needed when needed to support chained assignment expressions
+                    // this.stack.push(value) // Uncomment this out later on if needed when needed to support 
+                    // chained assignment expressions
                     break
+                } case this.isa.Jump: {
+                    this.pc++
+                    this.pc = this.instructions[this.pc] as number
+                    continue
+                } case this.isa.JumpIfFalse: {
+                    this.pc++
+                    const value = this.stack.pop()
+
+                    if (value === false) {
+                        this.pc = this.instructions[this.pc] as number
+                    }
+                    continue
                 }
             }
 
-            // console.log('Stack:', this.stack)
+            console.log('Stack:', this.stack)
             this.scope.debug()
             this.pc++
         }

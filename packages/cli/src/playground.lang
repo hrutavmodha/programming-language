@@ -1,3 +1,13 @@
-let x = 10;
-let y = 1;
-x = y + 1;
+let x = 70;
+
+if x <= 100 && x >= 80 {
+    "A++";
+} else if x <= 80 && x >= 60 {
+    "A+";
+} else if x <= 60 && x >= 40 {
+    "A";
+} else if x <= 40 && x >= 20 {
+    "B";
+} else if x <= 20 && x >= 0 {
+    "C";
+}
