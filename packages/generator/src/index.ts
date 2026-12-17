@@ -37,7 +37,7 @@ export default class Generator {
         console.log(`Constant Pool: ${inspect(this.constantPool.getPool(), false, null, true)}`)
     }
 
-    private generateStatement(node: Statement) {
+    private generateStatement(node: any) {
         switch (node?.type) {
             case 'VariableDeclaration': {
                 this.generateExpression(node.value as any)
@@ -78,6 +78,22 @@ export default class Generator {
 
                 this.bytecode[jumpIndex] = this.bytecode.length
                 break
+            } case 'WhileStatement': {
+                const jumpIndex = this.bytecode.length
+
+                this.generateExpression(node.condition)
+
+                this.bytecode.push(this.isa.JumpIfFalse)
+                const jumpIfFalsendex = this.bytecode.length
+                this.bytecode.push(0)
+
+                this.generateStatement(node.consequent)
+
+                this.bytecode.push(this.isa.Jump)
+                this.bytecode.push(jumpIndex)
+
+                this.bytecode[jumpIfFalsendex] = this.bytecode.length
+                break
             } default: {
                 this.generateExpression((node as any).expression as Expression)
             }
@@ -85,7 +101,7 @@ export default class Generator {
     }
 
     private generateExpression(node: Expression) {
-        switch (node.type) {
+        switch (node?.type) {
             case 'LiteralNull':
             case 'LiteralBoolean':
             case 'LiteralString':

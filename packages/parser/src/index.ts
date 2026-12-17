@@ -53,6 +53,8 @@ export default class Parser {
                 return this.parseVariableDeclaration()
             } case 'KeywordIf': {
                 return this.parseIfStatement()
+            } case 'KeywordWhile': {
+                return this.parseWhileStatement()
             } case 'PunctuationOpeningCurlyBrace': {
                 return this.parseBlockStatement()
             } default: {
@@ -133,6 +135,19 @@ export default class Parser {
             condition,
             consequent,
             alternate
+        }
+    }
+
+    private parseWhileStatement() {
+        this.expect('KeywordWhile')
+
+        const condition = this.parseExpression()
+        const consequent = this.parseStatement()
+
+        return {
+            type: 'WhileStatement',
+            condition,
+            consequent
         }
     }
 

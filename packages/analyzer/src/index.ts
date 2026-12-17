@@ -26,7 +26,7 @@ export default class Analyzer {
         return this.symbolTable
     }
 
-    private analyzeStatement(node: Statement) {
+    private analyzeStatement(node: any) {
         switch (node?.type) {
             case 'VariableDeclaration': {
                 this.analyzeVariableDeclaration(node)
@@ -52,6 +52,15 @@ export default class Analyzer {
                     this.analyzeStatement(node.alternate)
                 }
                 
+                if (conditionType !== 'boolean') {
+                    error(0, 0, 'AnalyzerError', `If conditions must be evaluatable to boooleans`)
+                }
+                break
+            } case 'WhileStatement': {
+                const conditionType = this.analyzeExpression(node.condition)
+
+                this.analyzeStatement(node.consequent)
+
                 if (conditionType !== 'boolean') {
                     error(0, 0, 'AnalyzerError', `If conditions must be evaluatable to boooleans`)
                 }
