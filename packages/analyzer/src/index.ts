@@ -1,4 +1,4 @@
-import { error, SymbolTable, type VariableSymbol } from 'shared'
+import { error, SymbolTable, type FunctionSymbol, type VariableSymbol } from 'shared'
 import type { ArithmeticExpression, ComparisonExpression, Expression, ExpressionStatement, Identifier, LogicalExpression, Program, Statement, VariableDeclaration
 } from 'parser'
 import { inspect } from 'node:util'
@@ -10,6 +10,7 @@ export default class Analyzer {
         body: []
     }
     private loopScope: number = 0
+    private insideFunction: boolean = false
 
     constructor(ast: Program) {
         this.ast = ast
@@ -78,6 +79,29 @@ export default class Analyzer {
             } case 'ContinueStatement': {
                 if (this.loopScope <= 0) {
                     error(0, 0, 'AnalyzerError', `'continue' outside loop is not allowed`)
+                }
+                break
+            } case 'FunctionDeclaration': {
+                this.insideFunction = true
+                this.symbolTable.store(node.name.name, {
+                    type: 'function',
+                    start: 0,
+                    arguments: node.parameters.map((param: Identifier) => {
+                        return {
+                            [param.name]: {
+                            type: 'variable',
+                            isConstant: true,
+                            dataType: 'unknown'
+                        } as VariableSymbol
+                    }})
+                } as FunctionSymbol)
+                break
+            } case 'ReturnStatement': {
+                if (!this.insideFunction) {
+                    error(
+                        0, 0, 'AnalyzerError',
+                        `'return' outside function is not allowed`
+                    )
                 }
                 break
             }
@@ -166,11 +190,8 @@ export default class Analyzer {
             } case 'UnaryExpression': {
                 return this.analyzeExpression((node as any).operand)
             } case 'CallExpression': {
-                this.analyzeExpression((node as any).callee)
-                // TODO: Validate function arguments after functions are implemented
-                break
-            }
-            default: {
+                return this.analyzeExpression((node as any).callee)
+            } default: {
                 return 'unknown'
             }
         }
@@ -186,7 +207,5 @@ export default class Analyzer {
             isConstant: node.isConstant,
             dataType
         } as VariableSymbol)
-
-        this.symbolTable.debug()
     }
 }

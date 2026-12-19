@@ -22,5 +22,8 @@ export const InstructionSetArchitecture = {
     GetVariable: 20,
     UpdateVariable: 21,
     Jump: 22,
-    JumpIfFalse: 23
+    JumpIfFalse: 23,
+    DeclareFunction: 24,
+    Return: 25,
+    Call: 26
 }

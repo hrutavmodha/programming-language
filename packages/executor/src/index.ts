@@ -1,7 +1,11 @@
-import type { ConstantPool, InstructionStream, VariableSymbol } from "shared";
+import type { ConstantPool, InstructionStream } from "shared";
 import { InstructionSetArchitecture } from 'shared'
 import Environment from "./env.js";
+import type { FunctionSymbol, VariableSymbol } from "../types/symbol.js";
+import { inspect } from "node:util";
+
 export * from '../types/symbol.js'
+
 
 export default class Executor {
     private instructions: Array<number>
@@ -10,6 +14,11 @@ export default class Executor {
     private constants: ConstantPool
     private scope = new Environment() 
     private stack: Array<any> = []
+    private callStack: Array<{
+        returnIp: number,
+        returnScopeDepth: number
+    }> = []
+    private scopeDepth: number = 0
     
     constructor(instructionStream: InstructionStream) {
         this.instructions = instructionStream.bytecode
@@ -18,7 +27,7 @@ export default class Executor {
     }
 
     public execute() {
-        while (this.instructions[this.pc]) {
+        while (this.pc < this.instructions.length) {
             switch (this.instructions[this.pc]) {
                 case this.isa.Push: {
                     this.pc++
@@ -104,12 +113,17 @@ export default class Executor {
                     const nameIndex = this.instructions[this.pc]
                     const name = this.constants.getByIndex(nameIndex as number)
 
-                    this.scope.store(name, value)
+                    this.scope.store(name, {
+                        type: 'variable',
+                        value
+                    } as VariableSymbol)
                     break
                 } case this.isa.EnterScope: {
+                    this.scopeDepth++
                     this.scope.enterScope()
                     break
                 } case this.isa.ExitScope: {
+                    this.scopeDepth--
                     this.scope.exitScope()
                     break
                 } case this.isa.GetVariable: {
@@ -117,9 +131,13 @@ export default class Executor {
 
                     const nameIndex = this.instructions[this.pc]
                     const name = this.constants.getByIndex(nameIndex as number)
-                    const { value } = this.scope.get(name) as any
+                    const symbol = this.scope.get(name) as any
 
-                    this.stack.push(value)
+                    if (symbol.type === 'variable') {
+                        this.stack.push(symbol.value)
+                    } else if (symbol.type === 'function') {
+                        this.stack.push(symbol)
+                    }
                     break
                 } case this.isa.UpdateVariable: {
                     this.pc++
@@ -145,11 +163,61 @@ export default class Executor {
                         continue
                     }
                     break
+                } case this.isa.DeclareFunction: {
+                    this.pc++
+                    const nameIndex = this.instructions[this.pc] as number
+                    const name = this.constants.getByIndex(nameIndex)
+
+                    this.pc++
+                    const endPc = this.instructions[this.pc] as number
+                    const start = this.pc + 1
+
+                    this.scope.store(name, {
+                        type: 'function',
+                        start
+                    } as FunctionSymbol)
+
+                    this.pc = endPc
+                    continue
+                } case this.isa.Call: {
+                    this.pc++
+
+                    const argLen = this.instructions[this.pc] as number
+                    const fnIndex = this.stack.length - argLen - 1
+                    const args = []
+                    let i = 0
+
+                    while (i < argLen) {
+                        args.push(this.stack[this.stack.length - argLen + i])
+                        i++
+                    }
+
+                    const fnSymbol = this.stack.splice(fnIndex, 1)[0]
+
+                    this.callStack.push({
+                        returnIp: this.pc + 1,
+                        returnScopeDepth: this.scopeDepth
+                    })
+                    
+
+                    this.pc = fnSymbol.start
+                    continue
+                } case this.isa.Return: {
+                    const fnSymbol = this.callStack.pop()
+                    
+                    while (this.scopeDepth > (fnSymbol?.returnScopeDepth as number)) {
+                        this.scope.exitScope()
+                        this.scopeDepth--
+                    }
+
+                    this.pc = fnSymbol?.returnIp as number
+                    continue
                 }
             }
 
-            console.log('Stack:', this.stack)
-            this.scope.debug()
+            // console.log('Stack:', this.stack)
+            // console.log('Call Stack:', inspect(this.callStack, false, null, true))
+            // this.scope.debug()
             this.pc++
         }
     }

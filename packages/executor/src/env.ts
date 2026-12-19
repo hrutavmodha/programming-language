@@ -25,10 +25,7 @@ export default class Environment {
             error(0, 0, 'RuntimeError', `Identifier ${name} is already declared in this scope`)
         }
 
-        this.current?.identifiers.set(name, {
-            type: 'variable',
-            value
-        } as VariableSymbol)
+        this.current?.identifiers.set(name, value)
     }
 
     get(name: string) {
@@ -41,8 +38,8 @@ export default class Environment {
         while (tmp?.parent !== null) {
             tmp = tmp?.parent as Scope
             
-            if (tmp.identifiers.has(name)) {
-                return (tmp.identifiers.get(name) as VariableSymbol)
+            if (tmp?.identifiers.has(name)) {
+                return (tmp?.identifiers.get(name) as VariableSymbol)
             }
         }
 

@@ -139,6 +139,60 @@ export default class Generator {
                 loopContext.continuePathces.push(this.bytecode.length)
                 this.bytecode.push(0)
                 break
+            } case 'FunctionDeclaration': {
+                this.bytecode.push(this.isa.DeclareFunction)
+
+                const nameIndex = this.constantPool.set(node.name.name)
+                this.bytecode.push(nameIndex)
+
+                const endIndex = this.bytecode.length
+                this.bytecode.push(0)
+                
+                this.bytecode.push(this.isa.EnterScope)
+
+                let i = node.parameters.length - 1
+
+                while (node.parameters[i]) {
+                    // const defaultValueIndex = this.constantPool.set(null)
+                    // this.bytecode.push(this.isa.Push)
+                    // this.bytecode.push(defaultValueIndex)
+
+                    this.bytecode.push(this.isa.DeclareVariable)
+    
+                    const nameIndex = this.constantPool.set(node.parameters[i].name)
+                    this.bytecode.push(nameIndex)
+
+                    i--
+                }
+
+                // Reusing same variable iterator; nothing wrong
+                i = 0
+
+                // Manually iterating each statement and generating code manually for each body statement because 
+                // we emitted Enter and Exit scope instructions before emitting params as local function scope 
+                // variables, so if we here only did generateStatement(node.body), then it will generate seperate 
+                // scope instructions accounting for block statement in function body
+                while (node.body.body[i]) {
+                    this.generateStatement(node.body.body[i])
+                    i++
+                }
+                
+                this.bytecode.push(this.isa.ExitScope)
+                this.bytecode[endIndex] = this.bytecode.length
+
+                if (node.body.body[i - 1].type !== 'ReturnStatement') {
+                    this.bytecode.push(this.isa.Push)
+                    const nullIndex = this.constantPool.set(null)
+                    this.bytecode.push(nullIndex)
+
+                    this.bytecode.push(this.isa.Return)
+                }
+
+                break
+            } case 'ReturnStatement': {
+                this.generateExpression(node.expression)
+                this.bytecode.push(this.isa.Return)
+                break
             } default: {
                 this.generateExpression((node as any).expression as Expression)
             }
@@ -176,8 +230,24 @@ export default class Generator {
             } case 'AssignmentExpression': {
                 this.generateAssignmentExpression(node)
                 break
+            } case 'CallExpression': {
+                this.generateCallExpression(node)
+                break
             }
         }
+    }
+
+    private generateCallExpression(node: any) {
+        this.generateExpression(node.callee)
+
+        let i = 0
+        while (node.arguments[i]) {
+            this.generateExpression(node.arguments[i])
+            i++
+        }
+
+        this.bytecode.push(this.isa.Call)
+        this.bytecode.push(node.arguments.length)
     }
 
     private generateAssignmentExpression(node: any) {

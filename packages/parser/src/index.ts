@@ -63,6 +63,10 @@ export default class Parser {
                 this.increment()
                 this.expect('PunctuationSemiColon')
                 return { type: 'ContinueStatement' }
+            } case 'KeywordFunction': {
+                return this.parseFunctionDeclaration()
+            } case 'KeywordReturn': {
+                return this.parseReturnStatement()
             } case 'PunctuationOpeningCurlyBrace': {
                 return this.parseBlockStatement()
             } default: {
@@ -76,6 +80,65 @@ export default class Parser {
                 return expression
             }
         }
+    }
+
+    private parseFunctionDeclaration() {
+        this.expect('KeywordFunction')
+
+        const name = this.peek()
+        this.increment()
+
+        if (name.type !== 'Identifier') 
+            error(
+                this.peek().row + 1, this.peek().column + 1,
+                'ParserError', `Expected function name, got ${this.peek().lexeme}`
+            )
+
+        this.expect('PunctuationOpeningBracket')
+        const arg = [this.parseExpression()]
+
+        while (!this.isAtEnd() && this.peek().type === 'PunctuationComma') {
+            this.increment()
+            const paramId = this.parseExpression()
+
+            if (paramId.type !== 'Identifier') 
+                error(
+                    this.peek().row + 1, this.peek().column + 1,
+                    'ParserError', `Expected parameter name, got ${this.peek().lexeme}`
+                )
+            
+            arg.push(paramId)
+
+            if (this.peek().type === 'PunctuationClosingBracket') break
+        }
+
+        this.expect('PunctuationClosingBracket')
+
+        const body = this.parseBlockStatement()
+
+        return {
+            type: 'FunctionDeclaration',
+            name: {
+                type: 'Identifier',
+                name: name.lexeme
+            },
+            parameters: arg,
+            body
+        }
+    }
+
+    private parseReturnStatement() {
+        this.expect('KeywordReturn')
+
+        const expression = this.parseExpression()
+
+        this.expect('PunctuationSemiColon')
+
+        return {
+            type: 'ReturnStatement',
+            expression
+        }
+
     }
 
     private parseBlockStatement() {
