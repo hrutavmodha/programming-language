@@ -28,6 +28,14 @@ export default class Environment {
         this.current?.identifiers.set(name, value)
     }
 
+    capture() {
+        return this.current
+    }
+
+    restore(scope: Scope) {
+        this.current = scope
+    }
+
     get(name: string) {
         if (this.current?.identifiers.has(name)) {
             return (this.current.identifiers.get(name) as VariableSymbol)

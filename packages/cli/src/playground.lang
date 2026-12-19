@@ -1,5 +1,18 @@
-function substract(a, b) {
-    return a - b;
+function makeCounter() {
+    let counter = 0;
+
+    function increment() {
+        counter = counter + 1;
+        return counter;
+    }
+
+    return increment;
 }
 
-const c = substract(10, 3.5);
+const c1 = makeCounter();
+const c2 = makeCounter();
+
+const a = c1();
+const b = c1();
+const c = c2();
+const d = c1();

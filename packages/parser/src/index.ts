@@ -81,35 +81,41 @@ export default class Parser {
             }
         }
     }
-
-    private parseFunctionDeclaration() {
+private parseFunctionDeclaration() {
         this.expect('KeywordFunction')
 
-        const name = this.peek()
+        const nameToken = this.peek()
+        if (nameToken.type !== 'Identifier') {
+            error(
+                nameToken.row + 1, nameToken.column + 1,
+                'ParserError', `Expected function name, got "${nameToken.lexeme}"`
+            )
+        }
         this.increment()
 
-        if (name.type !== 'Identifier') 
-            error(
-                this.peek().row + 1, this.peek().column + 1,
-                'ParserError', `Expected function name, got ${this.peek().lexeme}`
-            )
-
         this.expect('PunctuationOpeningBracket')
-        const arg = [this.parseExpression()]
 
-        while (!this.isAtEnd() && this.peek().type === 'PunctuationComma') {
-            this.increment()
-            const paramId = this.parseExpression()
+        const parameters: Array<Identifier> = []
 
-            if (paramId.type !== 'Identifier') 
-                error(
-                    this.peek().row + 1, this.peek().column + 1,
-                    'ParserError', `Expected parameter name, got ${this.peek().lexeme}`
-                )
-            
-            arg.push(paramId)
+        if (this.peek().type !== 'PunctuationClosingBracket') {
+            do {
+                const paramToken = this.peek()
+                if (paramToken.type !== 'Identifier') {
+                    error(
+                        paramToken.row + 1, paramToken.column + 1,
+                        'ParserError', `Expected parameter name, got "${paramToken.lexeme}"`
+                    )
+                }
+                this.increment()
 
-            if (this.peek().type === 'PunctuationClosingBracket') break
+                parameters.push({
+                    type: 'Identifier',
+                    name: paramToken.lexeme
+                })
+
+                if (this.peek().type !== 'PunctuationComma') break
+                this.increment()
+            } while (!this.isAtEnd())
         }
 
         this.expect('PunctuationClosingBracket')
@@ -120,9 +126,9 @@ export default class Parser {
             type: 'FunctionDeclaration',
             name: {
                 type: 'Identifier',
-                name: name.lexeme
+                name: nameToken.lexeme
             },
-            parameters: arg,
+            parameters,
             body
         }
     }

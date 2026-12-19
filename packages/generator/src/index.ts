@@ -153,10 +153,6 @@ export default class Generator {
                 let i = node.parameters.length - 1
 
                 while (node.parameters[i]) {
-                    // const defaultValueIndex = this.constantPool.set(null)
-                    // this.bytecode.push(this.isa.Push)
-                    // this.bytecode.push(defaultValueIndex)
-
                     this.bytecode.push(this.isa.DeclareVariable)
     
                     const nameIndex = this.constantPool.set(node.parameters[i].name)

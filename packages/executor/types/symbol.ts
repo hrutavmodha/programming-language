@@ -12,7 +12,8 @@ export interface VariableSymbol {
 export interface FunctionSymbol {
     type: 'function'
     start: number,
-    parameters: Array<VariableSymbol>
+    parameters: Array<VariableSymbol>,
+    scope: Scope | null
 }
 
 export interface PropertySymbol {
